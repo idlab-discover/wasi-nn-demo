@@ -1,0 +1,656 @@
+package wasi:nn;
+
+interface webnn {
+  enum ml-power-preference {
+    default,
+    high-performance,
+    low-power,
+  }
+  record ml-context-options {
+    power-preference: option<ml-power-preference>,
+    accelerated: option<bool>,
+  }
+  create-context: async func(options: option<ml-context-options>) -> ml-context;
+  resource record-ml-tensor {
+    constructor();
+    add: func(key: string, value: borrow<ml-tensor>);
+    get: func(key: string) -> option<ml-tensor>;
+    has: func(key: string) -> bool;
+    remove: func(key: string);
+    keys: func() -> list<string>;
+    values: func() -> list<ml-tensor>;
+    entries: func() -> list<tuple<string, ml-tensor>>;
+  }
+  type ml-named-tensors = record-ml-tensor;
+  record ml-context-lost-info {
+    message: option<string>,
+  }
+  resource ml-context {
+    dispatch: func(graph: borrow<ml-graph>, inputs: ml-named-tensors, outputs: ml-named-tensors);
+    create-tensor: async func(descriptor: ml-tensor-descriptor) -> ml-tensor;
+    create-constant-tensor: async func(descriptor: ml-operand-descriptor, input-data: list<u8>) -> ml-tensor;
+    read-tensor: async func(tensor: borrow<ml-tensor>) -> list<u8>;
+    write-tensor: func(tensor: borrow<ml-tensor>, input-data: list<u8>);
+    op-support-limits: func() -> ml-op-support-limits;
+    destroy: func();
+    accelerated: func() -> bool;
+    lost: func() -> future<ml-context-lost-info>;
+  }
+  record ml-op-support-limits {
+    preferred-input-layout: option<ml-input-operand-layout>,
+    max-tensor-byte-length: option<u64>,
+    input: option<ml-tensor-limits>,
+    constant: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+    arg-min: option<ml-single-input-support-limits>,
+    arg-max: option<ml-single-input-support-limits>,
+    batch-normalization: option<ml-batch-normalization-support-limits>,
+    cast: option<ml-single-input-support-limits>,
+    clamp: option<ml-single-input-support-limits>,
+    concat: option<ml-concat-support-limits>,
+    conv2d: option<ml-conv2d-support-limits>,
+    conv-transpose2d: option<ml-conv2d-support-limits>,
+    cumulative-sum: option<ml-single-input-support-limits>,
+    add: option<ml-binary-support-limits>,
+    sub: option<ml-binary-support-limits>,
+    mul: option<ml-binary-support-limits>,
+    div: option<ml-binary-support-limits>,
+    max: option<ml-binary-support-limits>,
+    min: option<ml-binary-support-limits>,
+    pow: option<ml-binary-support-limits>,
+    equal: option<ml-binary-support-limits>,
+    not-equal: option<ml-binary-support-limits>,
+    greater: option<ml-binary-support-limits>,
+    greater-or-equal: option<ml-binary-support-limits>,
+    lesser: option<ml-binary-support-limits>,
+    lesser-or-equal: option<ml-binary-support-limits>,
+    logical-not: option<ml-logical-not-support-limits>,
+    logical-and: option<ml-binary-support-limits>,
+    logical-or: option<ml-binary-support-limits>,
+    logical-xor: option<ml-binary-support-limits>,
+    is-na-n: option<ml-logical-not-support-limits>,
+    is-infinite: option<ml-logical-not-support-limits>,
+    abs: option<ml-single-input-support-limits>,
+    ceil: option<ml-single-input-support-limits>,
+    cos: option<ml-single-input-support-limits>,
+    erf: option<ml-single-input-support-limits>,
+    exp: option<ml-single-input-support-limits>,
+    floor: option<ml-single-input-support-limits>,
+    identity: option<ml-single-input-support-limits>,
+    log: option<ml-single-input-support-limits>,
+    neg: option<ml-single-input-support-limits>,
+    reciprocal: option<ml-single-input-support-limits>,
+    round-even: option<ml-single-input-support-limits>,
+    sin: option<ml-single-input-support-limits>,
+    sign: option<ml-single-input-support-limits>,
+    sqrt: option<ml-single-input-support-limits>,
+    tan: option<ml-single-input-support-limits>,
+    dequantize-linear: option<ml-quantize-dequantize-linear-support-limits>,
+    quantize-linear: option<ml-quantize-dequantize-linear-support-limits>,
+    elu: option<ml-single-input-support-limits>,
+    expand: option<ml-single-input-support-limits>,
+    gather: option<ml-gather-support-limits>,
+    gather-elements: option<ml-gather-support-limits>,
+    gather-nd: option<ml-gather-support-limits>,
+    gelu: option<ml-single-input-support-limits>,
+    gemm: option<ml-gemm-support-limits>,
+    gru: option<ml-gru-support-limits>,
+    gru-cell: option<ml-gru-cell-support-limits>,
+    hard-sigmoid: option<ml-single-input-support-limits>,
+    hard-swish: option<ml-single-input-support-limits>,
+    instance-normalization: option<ml-normalization-support-limits>,
+    layer-normalization: option<ml-normalization-support-limits>,
+    leaky-relu: option<ml-single-input-support-limits>,
+    linear: option<ml-single-input-support-limits>,
+    lstm: option<ml-lstm-support-limits>,
+    lstm-cell: option<ml-lstm-cell-support-limits>,
+    matmul: option<ml-binary-support-limits>,
+    pad: option<ml-single-input-support-limits>,
+    average-pool2d: option<ml-single-input-support-limits>,
+    l2-pool2d: option<ml-single-input-support-limits>,
+    max-pool2d: option<ml-single-input-support-limits>,
+    prelu: option<ml-prelu-support-limits>,
+    reduce-l1: option<ml-single-input-support-limits>,
+    reduce-l2: option<ml-single-input-support-limits>,
+    reduce-log-sum: option<ml-single-input-support-limits>,
+    reduce-log-sum-exp: option<ml-single-input-support-limits>,
+    reduce-max: option<ml-single-input-support-limits>,
+    reduce-mean: option<ml-single-input-support-limits>,
+    reduce-min: option<ml-single-input-support-limits>,
+    reduce-product: option<ml-single-input-support-limits>,
+    reduce-sum: option<ml-single-input-support-limits>,
+    reduce-sum-square: option<ml-single-input-support-limits>,
+    relu: option<ml-single-input-support-limits>,
+    resample2d: option<ml-single-input-support-limits>,
+    reshape: option<ml-single-input-support-limits>,
+    reverse: option<ml-single-input-support-limits>,
+    scatter-elements: option<ml-scatter-support-limits>,
+    scatter-nd: option<ml-scatter-support-limits>,
+    sigmoid: option<ml-single-input-support-limits>,
+    slice: option<ml-single-input-support-limits>,
+    softmax: option<ml-single-input-support-limits>,
+    softplus: option<ml-single-input-support-limits>,
+    softsign: option<ml-single-input-support-limits>,
+    split: option<ml-split-support-limits>,
+    tanh: option<ml-single-input-support-limits>,
+    tile: option<ml-single-input-support-limits>,
+    transpose: option<ml-single-input-support-limits>,
+    triangular: option<ml-single-input-support-limits>,
+    where: option<ml-where-support-limits>,
+  }
+  record ml-rank-range {
+    min: option<u32>,
+    max: option<u32>,
+  }
+  type ml-data-type-list = list<ml-operand-data-type>;
+  record ml-tensor-limits {
+    data-types: option<ml-data-type-list>,
+    rank-range: option<ml-rank-range>,
+  }
+  record ml-binary-support-limits {
+    a: option<ml-tensor-limits>,
+    b: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  record ml-single-input-support-limits {
+    input: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  resource ml-graph {
+    destroy: func();
+  }
+  enum ml-input-operand-layout {
+    nchw,
+    nhwc,
+  }
+  enum ml-operand-data-type {
+    float32,
+    float16,
+    int32,
+    uint32,
+    int64,
+    uint64,
+    int8,
+    uint8,
+    bfloat16,
+    float8e4m3,
+  }
+  record ml-operand-descriptor {
+    data-type: ml-operand-data-type,
+    shape: list<u32>,
+  }
+  resource ml-operand {
+    data-type: func() -> ml-operand-data-type;
+    shape: func() -> list<u32>;
+  }
+  record ml-operator-options {
+    label: option<string>,
+  }
+  type ml-number = f64;
+  record ml-tensor-descriptor {
+    readable: option<bool>,
+    writable: option<bool>,
+    data-type: ml-operand-data-type,
+    shape: list<u32>,
+  }
+  resource ml-tensor {
+    data-type: func() -> ml-operand-data-type;
+    shape: func() -> list<u32>;
+    readable: func() -> bool;
+    writable: func() -> bool;
+    constant: func() -> bool;
+    destroy: func();
+  }
+  resource record-ml-operand {
+    constructor();
+    add: func(key: string, value: borrow<ml-operand>);
+    get: func(key: string) -> option<ml-operand>;
+    has: func(key: string) -> bool;
+    remove: func(key: string);
+    keys: func() -> list<string>;
+    values: func() -> list<ml-operand>;
+    entries: func() -> list<tuple<string, ml-operand>>;
+  }
+  type ml-named-operands = record-ml-operand;
+  resource ml-graph-builder {
+    constructor(context: borrow<ml-context>);
+    input: func(name: string, descriptor: ml-operand-descriptor) -> ml-operand;
+    constant: func(params: ml-graph-builder-constant-params) -> ml-operand;
+    build: async func(outputs: ml-named-operands) -> ml-graph;
+    arg-min: func(input: borrow<ml-operand>, axis: u32, options: option<ml-arg-min-max-options>) -> ml-operand;
+    arg-max: func(input: borrow<ml-operand>, axis: u32, options: option<ml-arg-min-max-options>) -> ml-operand;
+    batch-normalization: func(input: borrow<ml-operand>, mean: borrow<ml-operand>, variance: borrow<ml-operand>, options: option<ml-batch-normalization-options>) -> ml-operand;
+    cast: func(input: borrow<ml-operand>, data-type: ml-operand-data-type, options: option<ml-operator-options>) -> ml-operand;
+    clamp: func(input: borrow<ml-operand>, options: option<ml-clamp-options>) -> ml-operand;
+    concat: func(inputs: list<borrow<ml-operand>>, axis: u32, options: option<ml-operator-options>) -> ml-operand;
+    conv2d: func(input: borrow<ml-operand>, filter: borrow<ml-operand>, options: option<ml-conv2d-options>) -> ml-operand;
+    conv-transpose2d: func(input: borrow<ml-operand>, filter: borrow<ml-operand>, options: option<ml-conv-transpose2d-options>) -> ml-operand;
+    cumulative-sum: func(input: borrow<ml-operand>, axis: u32, options: option<ml-cumulative-sum-options>) -> ml-operand;
+    add: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    sub: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    mul: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    div: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    max: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    min: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    pow: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    equal: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    not-equal: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    greater: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    greater-or-equal: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    lesser: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    lesser-or-equal: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    logical-not: func(a: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    logical-and: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    logical-or: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    logical-xor: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    is-na-n: func(a: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    is-infinite: func(a: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    abs: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    ceil: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    cos: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    erf: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    exp: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    floor: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    identity: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    log: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    neg: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    reciprocal: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    round-even: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    sin: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    sign: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    sqrt: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    tan: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    dequantize-linear: func(input: borrow<ml-operand>, scale: borrow<ml-operand>, zero-point: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    quantize-linear: func(input: borrow<ml-operand>, scale: borrow<ml-operand>, zero-point: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    elu: func(input: borrow<ml-operand>, options: option<ml-elu-options>) -> ml-operand;
+    expand: func(input: borrow<ml-operand>, new-shape: list<u32>, options: option<ml-operator-options>) -> ml-operand;
+    gather: func(input: borrow<ml-operand>, indices: borrow<ml-operand>, options: option<ml-gather-options>) -> ml-operand;
+    gather-elements: func(input: borrow<ml-operand>, indices: borrow<ml-operand>, options: option<ml-gather-options>) -> ml-operand;
+    gather-nd: func(input: borrow<ml-operand>, indices: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    gelu: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    gemm: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-gemm-options>) -> ml-operand;
+    gru: func(input: borrow<ml-operand>, weight: borrow<ml-operand>, recurrent-weight: borrow<ml-operand>, steps: u32, hidden-size: u32, options: option<ml-gru-options>) -> list<ml-operand>;
+    gru-cell: func(input: borrow<ml-operand>, weight: borrow<ml-operand>, recurrent-weight: borrow<ml-operand>, hidden-state: borrow<ml-operand>, hidden-size: u32, options: option<ml-gru-cell-options>) -> ml-operand;
+    hard-sigmoid: func(input: borrow<ml-operand>, options: option<ml-hard-sigmoid-options>) -> ml-operand;
+    hard-swish: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    instance-normalization: func(input: borrow<ml-operand>, options: option<ml-instance-normalization-options>) -> ml-operand;
+    layer-normalization: func(input: borrow<ml-operand>, options: option<ml-layer-normalization-options>) -> ml-operand;
+    leaky-relu: func(input: borrow<ml-operand>, options: option<ml-leaky-relu-options>) -> ml-operand;
+    linear: func(input: borrow<ml-operand>, options: option<ml-linear-options>) -> ml-operand;
+    lstm: func(input: borrow<ml-operand>, weight: borrow<ml-operand>, recurrent-weight: borrow<ml-operand>, steps: u32, hidden-size: u32, options: option<ml-lstm-options>) -> list<ml-operand>;
+    lstm-cell: func(input: borrow<ml-operand>, weight: borrow<ml-operand>, recurrent-weight: borrow<ml-operand>, hidden-state: borrow<ml-operand>, cell-state: borrow<ml-operand>, hidden-size: u32, options: option<ml-lstm-cell-options>) -> list<ml-operand>;
+    matmul: func(a: borrow<ml-operand>, b: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    pad: func(input: borrow<ml-operand>, beginning-padding: list<u32>, ending-padding: list<u32>, options: option<ml-pad-options>) -> ml-operand;
+    average-pool2d: func(input: borrow<ml-operand>, options: option<ml-pool2d-options>) -> ml-operand;
+    l2-pool2d: func(input: borrow<ml-operand>, options: option<ml-pool2d-options>) -> ml-operand;
+    max-pool2d: func(input: borrow<ml-operand>, options: option<ml-pool2d-options>) -> ml-operand;
+    prelu: func(input: borrow<ml-operand>, slope: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    reduce-l1: func(input: borrow<ml-operand>, options: option<ml-reduce-options>) -> ml-operand;
+    reduce-l2: func(input: borrow<ml-operand>, options: option<ml-reduce-options>) -> ml-operand;
+    reduce-log-sum: func(input: borrow<ml-operand>, options: option<ml-reduce-options>) -> ml-operand;
+    reduce-log-sum-exp: func(input: borrow<ml-operand>, options: option<ml-reduce-options>) -> ml-operand;
+    reduce-max: func(input: borrow<ml-operand>, options: option<ml-reduce-options>) -> ml-operand;
+    reduce-mean: func(input: borrow<ml-operand>, options: option<ml-reduce-options>) -> ml-operand;
+    reduce-min: func(input: borrow<ml-operand>, options: option<ml-reduce-options>) -> ml-operand;
+    reduce-product: func(input: borrow<ml-operand>, options: option<ml-reduce-options>) -> ml-operand;
+    reduce-sum: func(input: borrow<ml-operand>, options: option<ml-reduce-options>) -> ml-operand;
+    reduce-sum-square: func(input: borrow<ml-operand>, options: option<ml-reduce-options>) -> ml-operand;
+    relu: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    resample2d: func(input: borrow<ml-operand>, options: option<ml-resample2d-options>) -> ml-operand;
+    reshape: func(input: borrow<ml-operand>, new-shape: list<u32>, options: option<ml-operator-options>) -> ml-operand;
+    reverse: func(input: borrow<ml-operand>, options: option<ml-reverse-options>) -> ml-operand;
+    scatter-elements: func(input: borrow<ml-operand>, indices: borrow<ml-operand>, updates: borrow<ml-operand>, options: option<ml-scatter-options>) -> ml-operand;
+    scatter-nd: func(input: borrow<ml-operand>, indices: borrow<ml-operand>, updates: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    sigmoid: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    slice: func(input: borrow<ml-operand>, starts: list<u32>, sizes: list<u32>, options: option<ml-slice-options>) -> ml-operand;
+    softmax: func(input: borrow<ml-operand>, axis: u32, options: option<ml-operator-options>) -> ml-operand;
+    softplus: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    softsign: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    split: func(input: borrow<ml-operand>, splits: list-u32-or-u32, options: option<ml-split-options>) -> list<ml-operand>;
+    tanh: func(input: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+    tile: func(input: borrow<ml-operand>, repetitions: list<u32>, options: option<ml-operator-options>) -> ml-operand;
+    transpose: func(input: borrow<ml-operand>, options: option<ml-transpose-options>) -> ml-operand;
+    triangular: func(input: borrow<ml-operand>, options: option<ml-triangular-options>) -> ml-operand;
+    where: func(condition: borrow<ml-operand>, true-value: borrow<ml-operand>, false-value: borrow<ml-operand>, options: option<ml-operator-options>) -> ml-operand;
+  }
+  variant list-u32-or-u32 {
+    list-u32(list<u32>),
+    %u32(u32),
+  }
+  variant ml-graph-builder-constant-params {
+    descriptor-buffer(tuple<ml-operand-descriptor, list<u8>>),
+    data-type-value(tuple<ml-operand-data-type, ml-number>),
+    tensor(borrow<ml-tensor>),
+  }
+  record ml-arg-min-max-options {
+    keep-dimensions: option<bool>,
+    output-data-type: option<ml-operand-data-type>,
+    label: option<string>,
+  }
+  record ml-batch-normalization-options {
+    scale: option<borrow<ml-operand>>,
+    bias: option<borrow<ml-operand>>,
+    axis: option<u32>,
+    epsilon: option<f64>,
+    label: option<string>,
+  }
+  record ml-batch-normalization-support-limits {
+    input: option<ml-tensor-limits>,
+    mean: option<ml-tensor-limits>,
+    variance: option<ml-tensor-limits>,
+    scale: option<ml-tensor-limits>,
+    bias: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  record ml-clamp-options {
+    min-value: option<ml-number>,
+    max-value: option<ml-number>,
+    label: option<string>,
+  }
+  record ml-concat-support-limits {
+    inputs: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  enum ml-conv2d-filter-operand-layout {
+    oihw,
+    hwio,
+    ohwi,
+    ihwo,
+  }
+  record ml-conv2d-options {
+    padding: option<list<u32>>,
+    strides: option<list<u32>>,
+    dilations: option<list<u32>>,
+    groups: option<u32>,
+    input-layout: option<ml-input-operand-layout>,
+    filter-layout: option<ml-conv2d-filter-operand-layout>,
+    bias: option<borrow<ml-operand>>,
+    label: option<string>,
+  }
+  record ml-conv2d-support-limits {
+    input: option<ml-tensor-limits>,
+    filter: option<ml-tensor-limits>,
+    bias: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  enum ml-conv-transpose2d-filter-operand-layout {
+    iohw,
+    hwoi,
+    ohwi,
+  }
+  record ml-conv-transpose2d-options {
+    padding: option<list<u32>>,
+    strides: option<list<u32>>,
+    dilations: option<list<u32>>,
+    output-padding: option<list<u32>>,
+    output-sizes: option<list<u32>>,
+    groups: option<u32>,
+    input-layout: option<ml-input-operand-layout>,
+    filter-layout: option<ml-conv-transpose2d-filter-operand-layout>,
+    bias: option<borrow<ml-operand>>,
+    label: option<string>,
+  }
+  record ml-cumulative-sum-options {
+    exclusive: option<bool>,
+    reversed: option<bool>,
+    label: option<string>,
+  }
+  record ml-logical-not-support-limits {
+    a: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  record ml-quantize-dequantize-linear-support-limits {
+    input: option<ml-tensor-limits>,
+    scale: option<ml-tensor-limits>,
+    zero-point: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  record ml-elu-options {
+    alpha: option<f64>,
+    label: option<string>,
+  }
+  record ml-gather-options {
+    axis: option<u32>,
+    label: option<string>,
+  }
+  record ml-gather-support-limits {
+    input: option<ml-tensor-limits>,
+    indices: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  record ml-gemm-options {
+    c: option<borrow<ml-operand>>,
+    alpha: option<f64>,
+    beta: option<f64>,
+    a-transpose: option<bool>,
+    b-transpose: option<bool>,
+    label: option<string>,
+  }
+  record ml-gemm-support-limits {
+    a: option<ml-tensor-limits>,
+    b: option<ml-tensor-limits>,
+    c: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  enum ml-gru-weight-layout {
+    zrn,
+    rzn,
+  }
+  enum ml-recurrent-network-activation {
+    relu,
+    sigmoid,
+    tanh,
+  }
+  enum ml-recurrent-network-direction {
+    forward,
+    backward,
+    both,
+  }
+  record ml-gru-options {
+    bias: option<borrow<ml-operand>>,
+    recurrent-bias: option<borrow<ml-operand>>,
+    initial-hidden-state: option<borrow<ml-operand>>,
+    reset-after: option<bool>,
+    return-sequence: option<bool>,
+    direction: option<ml-recurrent-network-direction>,
+    layout: option<ml-gru-weight-layout>,
+    activations: option<list<ml-recurrent-network-activation>>,
+    label: option<string>,
+  }
+  record ml-gru-support-limits {
+    input: option<ml-tensor-limits>,
+    weight: option<ml-tensor-limits>,
+    recurrent-weight: option<ml-tensor-limits>,
+    bias: option<ml-tensor-limits>,
+    recurrent-bias: option<ml-tensor-limits>,
+    initial-hidden-state: option<ml-tensor-limits>,
+    output0: option<ml-tensor-limits>,
+    output1: option<ml-tensor-limits>,
+  }
+  record ml-gru-cell-options {
+    bias: option<borrow<ml-operand>>,
+    recurrent-bias: option<borrow<ml-operand>>,
+    reset-after: option<bool>,
+    layout: option<ml-gru-weight-layout>,
+    activations: option<list<ml-recurrent-network-activation>>,
+    label: option<string>,
+  }
+  record ml-gru-cell-support-limits {
+    input: option<ml-tensor-limits>,
+    weight: option<ml-tensor-limits>,
+    recurrent-weight: option<ml-tensor-limits>,
+    hidden-state: option<ml-tensor-limits>,
+    bias: option<ml-tensor-limits>,
+    recurrent-bias: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  record ml-hard-sigmoid-options {
+    alpha: option<f64>,
+    beta: option<f64>,
+    label: option<string>,
+  }
+  record ml-instance-normalization-options {
+    scale: option<borrow<ml-operand>>,
+    bias: option<borrow<ml-operand>>,
+    epsilon: option<f64>,
+    layout: option<ml-input-operand-layout>,
+    label: option<string>,
+  }
+  record ml-normalization-support-limits {
+    input: option<ml-tensor-limits>,
+    scale: option<ml-tensor-limits>,
+    bias: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  record ml-layer-normalization-options {
+    scale: option<borrow<ml-operand>>,
+    bias: option<borrow<ml-operand>>,
+    axes: option<list<u32>>,
+    epsilon: option<f64>,
+    label: option<string>,
+  }
+  record ml-leaky-relu-options {
+    alpha: option<f64>,
+    label: option<string>,
+  }
+  record ml-linear-options {
+    alpha: option<f64>,
+    beta: option<f64>,
+    label: option<string>,
+  }
+  enum ml-lstm-weight-layout {
+    iofg,
+    ifgo,
+  }
+  record ml-lstm-options {
+    bias: option<borrow<ml-operand>>,
+    recurrent-bias: option<borrow<ml-operand>>,
+    peephole-weight: option<borrow<ml-operand>>,
+    initial-hidden-state: option<borrow<ml-operand>>,
+    initial-cell-state: option<borrow<ml-operand>>,
+    return-sequence: option<bool>,
+    direction: option<ml-recurrent-network-direction>,
+    layout: option<ml-lstm-weight-layout>,
+    activations: option<list<ml-recurrent-network-activation>>,
+    label: option<string>,
+  }
+  record ml-lstm-support-limits {
+    input: option<ml-tensor-limits>,
+    weight: option<ml-tensor-limits>,
+    recurrent-weight: option<ml-tensor-limits>,
+    bias: option<ml-tensor-limits>,
+    recurrent-bias: option<ml-tensor-limits>,
+    peephole-weight: option<ml-tensor-limits>,
+    initial-hidden-state: option<ml-tensor-limits>,
+    initial-cell-state: option<ml-tensor-limits>,
+    output0: option<ml-tensor-limits>,
+    output1: option<ml-tensor-limits>,
+    output2: option<ml-tensor-limits>,
+  }
+  record ml-lstm-cell-options {
+    bias: option<borrow<ml-operand>>,
+    recurrent-bias: option<borrow<ml-operand>>,
+    peephole-weight: option<borrow<ml-operand>>,
+    layout: option<ml-lstm-weight-layout>,
+    activations: option<list<ml-recurrent-network-activation>>,
+    label: option<string>,
+  }
+  record ml-lstm-cell-support-limits {
+    input: option<ml-tensor-limits>,
+    weight: option<ml-tensor-limits>,
+    recurrent-weight: option<ml-tensor-limits>,
+    hidden-state: option<ml-tensor-limits>,
+    cell-state: option<ml-tensor-limits>,
+    bias: option<ml-tensor-limits>,
+    recurrent-bias: option<ml-tensor-limits>,
+    peephole-weight: option<ml-tensor-limits>,
+    output0: option<ml-tensor-limits>,
+    output1: option<ml-tensor-limits>,
+  }
+  enum ml-padding-mode {
+    constant,
+    edge,
+    reflection,
+  }
+  record ml-pad-options {
+    mode: option<ml-padding-mode>,
+    value: option<ml-number>,
+    label: option<string>,
+  }
+  enum ml-rounding-type {
+    floor,
+    ceil,
+  }
+  record ml-pool2d-options {
+    window-dimensions: option<list<u32>>,
+    padding: option<list<u32>>,
+    strides: option<list<u32>>,
+    dilations: option<list<u32>>,
+    layout: option<ml-input-operand-layout>,
+    output-shape-rounding: option<ml-rounding-type>,
+    output-sizes: option<list<u32>>,
+    label: option<string>,
+  }
+  record ml-prelu-support-limits {
+    input: option<ml-tensor-limits>,
+    slope: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  record ml-reduce-options {
+    axes: option<list<u32>>,
+    keep-dimensions: option<bool>,
+    label: option<string>,
+  }
+  enum ml-interpolation-mode {
+    nearest-neighbor,
+    linear,
+  }
+  record ml-resample2d-options {
+    mode: option<ml-interpolation-mode>,
+    scales: option<list<f32>>,
+    sizes: option<list<u32>>,
+    axes: option<list<u32>>,
+    label: option<string>,
+  }
+  record ml-reverse-options {
+    axes: option<list<u32>>,
+    label: option<string>,
+  }
+  record ml-scatter-options {
+    axis: option<u32>,
+    label: option<string>,
+  }
+  record ml-scatter-support-limits {
+    input: option<ml-tensor-limits>,
+    indices: option<ml-tensor-limits>,
+    updates: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+  record ml-slice-options {
+    strides: option<list<u32>>,
+    label: option<string>,
+  }
+  record ml-split-options {
+    axis: option<u32>,
+    label: option<string>,
+  }
+  record ml-split-support-limits {
+    input: option<ml-tensor-limits>,
+    outputs: option<ml-tensor-limits>,
+  }
+  record ml-transpose-options {
+    permutation: option<list<u32>>,
+    label: option<string>,
+  }
+  record ml-triangular-options {
+    upper: option<bool>,
+    diagonal: option<s32>,
+    label: option<string>,
+  }
+  record ml-where-support-limits {
+    condition: option<ml-tensor-limits>,
+    true-value: option<ml-tensor-limits>,
+    false-value: option<ml-tensor-limits>,
+    output: option<ml-tensor-limits>,
+  }
+}

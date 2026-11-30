@@ -1,0 +1,11 @@
+[package]
+name = "guest"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[dependencies]
+# The WebNN bindings and the code that turns a .webnn model into WebNN calls.
+webnn-model = { path = "../webnn-model" }
+serde_json = "1"
+image = { version = "0.25.2", default-features = false, features = ["jpeg"] }

@@ -1,0 +1,17 @@
+[package]
+name = "host"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[dependencies]
+wasmtime = "50"
+wasmtime-wasi = "50"
+# rustnn with default features: the Burn backend (pure Rust, CPU).
+rustnn = { git = "https://github.com/rustnn/rustnn" }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "macros"] }
+
+[features]
+# rustnn's TensorRT-RTX backend (NVIDIA GPU). Needs the SDK and libclang 18, see run.sh.
+trtx = ["rustnn/trtx-runtime"]

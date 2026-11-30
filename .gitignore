@@ -1,0 +1,11 @@
+# Downloaded and built tools (scripts/setup.sh)
+/deps/
+# Build output
+target/
+*.wasm
+/webnn-model/Cargo.lock
+# Downloaded and converted models (run.sh)
+/models/
+# Pictures uploaded to the browser demo, only kept during the call
+/demo/uploads/
+__pycache__/

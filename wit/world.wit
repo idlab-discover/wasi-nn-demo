@@ -1,0 +1,7 @@
+// Hand-written: webidl2wit only generates the interface (webnn.wit), not a world.
+package wasi:nn;
+
+/// A program that uses WebNN. The guest is a normal WASI command (it has a `main`) that also imports WebNN.
+world app {
+    import webnn;
+}

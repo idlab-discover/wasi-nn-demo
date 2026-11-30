@@ -1,0 +1,13 @@
+[package]
+name = "webnn-model"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Load a .webnn model in a Wasm guest and run it through WebNN as WIT"
+
+[dependencies]
+wit-bindgen = "0.63"
+# Parser for the .webnn text format (the one rustnn uses); without the default ONNX importer.
+webnn-graph = { version = "0.4", default-features = false }
+safetensors = "0.8"
+serde_json = "1"

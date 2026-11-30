@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>wasi:nn/webnn: MobileNetV2 demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 1040px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    code, pre { font-family: monospace; }
+    .pipeline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 1.25rem 0; }
+    .stage { border: 1px solid #ccc; border-radius: 6px; padding: 0.4rem 0.65rem; font-size: 0.85rem; }
+    .stage b { display: block; }
+    .stage span { color: #666; font-size: 0.75rem; }
+    .stage.wasm { border-color: #2a78d6; background: #eef5fc; }
+    .be { font-weight: 600; opacity: 0.4; }
+    .be.on { opacity: 1; }
+    #cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .card { border: 1px solid #ccc; border-radius: 6px; padding: 1rem; margin: 1rem 0; }
+    .card h2 { font-size: 1.2rem; }
+    #cards .card { margin: 0; }
+    #preview { max-width: 280px; max-height: 280px; display: none; margin-top: 0.75rem; }
+    table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; }
+    th, td { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid #eee; white-space: nowrap; }
+    .muted { color: #666; font-size: 0.88rem; }
+    .error { color: #b00; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>MobileNetV2 from a Wasm component</h1>
+  <p>
+    <code>guest.wasm</code> (<code>wasm32-wasip3</code>) runs an unaltered ONNX MobileNetV2 model
+    via <code>wasi:nn/webnn</code> on a Wasmtime + <code>rustnn</code> host.
+  </p>
+
+  <div class="pipeline" aria-label="Pipeline">
+    <div class="stage"><b>Your picture</b><span>browser → server</span></div>
+    <span>→</span>
+    <div class="stage wasm"><b>guest.wasm</b><span>wasm32-wasip3 · no ML code</span></div>
+    <span>→</span>
+    <div class="stage"><b>wasi:nn/webnn</b><span>WIT from WebIDL</span></div>
+    <span>→</span>
+    <div class="stage"><b>Wasmtime 50</b><span>host</span></div>
+    <span>→</span>
+    <div class="stage"><b>rustnn</b><span>native graph runtime</span></div>
+    <span>→</span>
+    <div class="stage" id="pipeline-backends"></div>
+  </div>
+
+  <section class="card">
+    <strong>Picture:</strong>
+    <input type="file" id="file" accept="image/*">
+    <button id="sample">Use sample (dog.jpg)</button>
+    <div><img id="preview" alt="Preview"></div>
+  </section>
+
+  <div id="cards"></div>
+
+  <script>
+    const fmtMs = (ms) => ms == null ? "–" : `${ms.toFixed(1)} ms`;
+    const fmtPct = (prob) => `${(prob * 100).toFixed(1)}%`;
+    const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[ch]));
+    let backends = [];
+
+    // Poll /api/status until all backends are ready or failed.
+    async function refreshStatus() {
+      const res = await fetch("/api/status");
+      backends = (await res.json()).backends;
+      renderPipelineBackends();
+      for (const backend of backends) renderCard(backend);
+      if (backends.some((backend) => backend.state !== "ready" && backend.state !== "failed")) {
+        setTimeout(refreshStatus, 1000);
+      }
+    }
+
+    function renderPipelineBackends() {
+      const container = document.getElementById("pipeline-backends");
+      container.innerHTML = backends.map((backend) =>
+        `<div class="be ${backend.state === "ready" ? "on" : ""}">${escapeHtml(backend.label)}</div>`
+      ).join("");
+    }
+
+    function renderCard(backend, statusOverride) {
+      let card = document.getElementById(`card-${backend.id}`);
+      if (!card) {
+        card = document.createElement("section");
+        card.className = "card";
+        card.id = `card-${backend.id}`;
+        card.innerHTML = `<h2 style="margin-top:0"></h2><p class="muted status"></p><div class="result"></div>`;
+        document.getElementById("cards").appendChild(card);
+      }
+
+      card.querySelector("h2").textContent = `${backend.label} (${backend.device || "…"})`;
+      let status = statusOverride || backend.state;
+      if (!statusOverride && backend.state === "ready" && backend.warmup_ms != null) {
+        status = `ready · graph built in ${fmtMs(backend.build_ms)} · warmup ${fmtMs(backend.warmup_ms)}`;
+      }
+      card.querySelector(".status").textContent = status;
+
+      if (backend.state === "failed" && backend.error) {
+        card.querySelector(".result").innerHTML = `<pre class="error">${escapeHtml(backend.error)}</pre>`;
+      }
+    }
+
+    // Convert any browser-supported image to JPEG (the Wasm guest only decodes JPEG).
+    async function toJpeg(fileOrBlob) {
+      const bmp = await createImageBitmap(fileOrBlob);
+      const scale = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bmp.width * scale);
+      canvas.height = Math.round(bmp.height * scale);
+      canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    }
+
+    async function usePicture(fileOrBlob) {
+      const blob = await toJpeg(fileOrBlob);
+      const preview = document.getElementById("preview");
+      preview.src = URL.createObjectURL(blob);
+      preview.style.display = "block";
+
+      // Run backends sequentially so CPU Burn does not contend with the GPU host during timing.
+      for (const backend of backends) {
+        if (backend.state !== "failed") await classify(backend, blob);
+      }
+    }
+
+    async function classify(backend, blob) {
+      renderCard(backend, "classifying…");
+      const res = await fetch(`/api/classify?backend=${backend.id}`, { method: "POST", body: blob });
+      const ans = await res.json();
+      if (ans.backend) Object.assign(backend, ans.backend);
+      renderCard(backend);
+      renderPipelineBackends();
+
+      const out = document.querySelector(`#card-${backend.id} .result`);
+      if (ans.error) {
+        out.innerHTML = `<pre class="error">${escapeHtml(ans.error)}</pre>`;
+        return;
+      }
+
+      const rows = ans.top.map((item) =>
+        `<tr><td>${escapeHtml(item.label)}</td><td>${fmtPct(item.probability)}</td><td class="muted">${escapeHtml(item.wnid)} (logit ${item.score.toFixed(2)})</td></tr>`
+      ).join("");
+
+      out.innerHTML = `
+        <table>
+          <thead><tr><th>Class</th><th>Probability</th><th>Info</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p class="muted">
+          Inference: <b>${fmtMs(ans.inference_ms)}</b> ·
+          Guest total: <b>${fmtMs(ans.guest_ms)}</b> ·
+          Server round-trip: <b>${fmtMs(ans.roundtrip_ms)}</b>
+        </p>`;
+    }
+
+    document.getElementById("file").onchange = (event) => event.target.files[0] && usePicture(event.target.files[0]);
+    document.getElementById("sample").onclick = async () => usePicture(await (await fetch("/sample.jpg")).blob());
+
+    refreshStatus().then(() => {
+      if (new URLSearchParams(location.search).has("sample")) {
+        document.getElementById("sample").click();
+      }
+    });
+  </script>
+</body>
+</html>
